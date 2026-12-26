@@ -55,7 +55,8 @@ window.App = (function () {
     file: '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/>',
     reset: '<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/>',
     ruler: '<path d="M3 16L16 3l5 5L8 21z"/><path d="M7.5 11.5l2 2M11 8l2 2M14.5 4.5l2 2"/>',
-    play: '<path d="M7 5l12 7-12 7z"/>'
+    play: '<path d="M7 5l12 7-12 7z"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>'
   };
   A.icon = function (name) {
     var s = document.createElement('span');
@@ -171,6 +172,49 @@ window.App = (function () {
     A.ITEMS.forEach(function (k) { fix(t.items[k[0]]); });
     fix(t.bg);
     return Promise.all(jobs).then(function () { return t; });
+  };
+  /* ---------- 주소로 공유 (Supabase) ---------- */
+  var SHARE = {url: 'https://acqvxgbesmeexpcrjemi.supabase.co/rest/v1/rpc/', key: 'sb_publishable_h6pfGaZnEKCRIwqkKGzO4w_I_MpfTYZ', max: 900000};
+  A.rpc = function (name, args) {
+    return fetch(SHARE.url + name, {method: 'POST', headers: {apikey: SHARE.key, 'Content-Type': 'application/json'}, body: JSON.stringify(args)})
+      .then(function (r) { if (!r.ok) throw new Error('rpc ' + r.status); return r.json(); });
+  };
+  // 이 기기를 구분하는 이름. 한 기기에서 2개까지만 올릴 수 있게 하는 데 씀
+  A.ownerId = function () {
+    var id = null;
+    try { id = localStorage.getItem('ags-owner'); } catch (e) {}
+    if (!id || id.length < 16) {
+      var a = new Uint8Array(16); crypto.getRandomValues(a);
+      id = Array.prototype.map.call(a, function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join('');
+      try { localStorage.setItem('ags-owner', id); } catch (e) {}
+    }
+    return id;
+  };
+  A.playUrl = function (id) { return location.origin + location.pathname + '#/play/' + id; };
+  function shrink(src, maxH, type, q) {
+    return window.Imaging.load(src).then(function (im) {
+      var k = Math.min(1, maxH / im.naturalHeight), c = window.Imaging.canvas(Math.max(1, Math.round(im.naturalWidth * k)), Math.max(1, Math.round(im.naturalHeight * k))), g = c.getContext('2d');
+      g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
+      var out = c.toDataURL(type, q);
+      return out.length < src.length ? out : src;
+    }, function () { return src; });
+  }
+  // 공유용으로 작게: 견본 그림은 주소 그대로 두고, 내 그림만 줄여서 넣음
+  A.pack = function (theme, scale) {
+    var t = A.clone(theme), jobs = [], k = scale || 1;
+    function fix(o, maxH, bg) {
+      if (!o || !o.src || o.src.slice(0, 5) !== 'data:') return;
+      jobs.push(shrink(o.src, Math.round(maxH * k), bg ? 'image/jpeg' : 'image/webp', bg ? 0.72 : 0.82).then(function (d) { o.src = d; }));
+    }
+    t.chars.forEach(function (c) { A.POSES.forEach(function (p) { fix(c.poses[p[0]], 280); }); (c.run || []).forEach(function (f) { fix(f, 280); }); });
+    A.OBS.forEach(function (o) { fix(t.obstacles[o], 190); });
+    A.ITEMS.forEach(function (o) { fix(t.items[o[0]], 130); });
+    fix(t.bg, 720, true);
+    return Promise.all(jobs).then(function () {
+      var data = JSON.stringify(t);
+      if (data.length > SHARE.max && k > 0.4) return A.pack(theme, k * 0.7);
+      return data;
+    });
   };
   A.buildHTML = function (theme) {
     var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };

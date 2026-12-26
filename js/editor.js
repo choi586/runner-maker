@@ -343,7 +343,8 @@
         items.push([!!P.author, '만든 사람', P.author || '없음']);
         box.append(head('내보내기', '게임을 파일 하나로 받습니다.'),
           group('확인', el('ul', {class: 'checks'}, items.map(function (it) { return el('li', null, el('i', {class: it[0] ? 'ok' : 'info'}, A.icon(it[0] ? 'check' : 'alert')), el('div', null, it[1], el('span', {text: it[2]}))); }))),
-          group('게임 파일', A.btn('primary block lg', 'download', '게임 내려받기 (.html)', exportGame),
+          shareBox(),
+          group('게임 파일', A.btn('block lg', 'download', '게임 내려받기 (.html)', exportGame),
             el('p', {class: 'f-h', style: 'margin-top:8px'}, sizeEl)),
           group('프로젝트 파일', A.btn('', 'file', '프로젝트 파일 저장 (.json)', saveProject)));
         A.inline(game.normalize(P)).then(function (t) { sizeEl.textContent = '크기 약 ' + A.size(A.buildHTML(t).length); }, function () { sizeEl.textContent = '크기를 계산하지 못했습니다'; });
@@ -354,6 +355,53 @@
       insp.textContent = '';
       VIEWS[cur](insp);
       insp.scrollTop = top;
+    }
+
+    /* ---------- 주소로 공유 ---------- */
+    function shareBox() {
+      var body = el('div'), owner = A.ownerId();
+      var btn = A.btn('primary block lg', 'link', '공유 주소 만들기', function () {
+        btn.disabled = true; say('올리는 중…');
+        A.pack(game.normalize(P)).then(function (data) { return A.rpc('runner_publish', {p_owner: owner, p_title: P.title, p_data: data}); }).then(function (r) {
+          btn.disabled = false;
+          if (r.id) { draw(null, r.id); A.toast('공유 주소를 만들었습니다.'); return A.rpc('runner_mine', {p_owner: owner}).then(function (l) { draw(l, r.id); }); }
+          if (r.error === 'limit') { draw(r.games); say('2개까지 올릴 수 있습니다. 하나를 지우고 다시 누르세요.', true); }
+          else if (r.error === 'size') say('그림이 너무 큽니다. 배경이나 캐릭터 그림을 줄여 주세요.', true);
+          else if (r.error === 'full') say('저장 공간이 가득 찼습니다. 선생님께 알려 주세요.', true);
+          else say('올리지 못했습니다.', true);
+        }).catch(function () { btn.disabled = false; say('올리지 못했습니다. 인터넷 연결을 확인하세요.', true); });
+      });
+      var msg = el('div', {class: 'share-msg'}), listEl = el('div', {class: 'share-list'});
+      function say(t, bad) { msg.textContent = t; msg.className = 'share-msg' + (bad ? ' bad' : ''); }
+      function day(t) { var d = new Date(t); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일까지'; }
+      function draw(list, fresh) {
+        if (fresh) say('');
+        if (!list) return;
+        listEl.textContent = '';
+        list.slice().reverse().forEach(function (g) {
+          var url = A.playUrl(g.id), inp = el('input', {class: 'in', readonly: true, 'aria-label': '공유 주소'});
+          inp.value = url;
+          inp.addEventListener('focus', function () { inp.select(); });
+          listEl.append(el('div', {class: 'share-item' + (g.id === fresh ? ' fresh' : '')},
+            el('div', {class: 'share-top'}, el('b', {text: g.title || '이름 없음'}), el('span', {text: day(g.expires)})),
+            el('div', {class: 'share-row'}, inp,
+              A.btn('icon', 'copy', '', function () {
+                (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { A.toast('주소를 복사했습니다.'); }, function () { inp.focus(); inp.select(); });
+              }, '주소 복사'),
+              el('a', {class: 'btn icon', href: url, target: '_blank', rel: 'noopener', title: '열기'}, A.icon('play')),
+              A.btn('icon danger', 'trash', '', function () {
+                if (!confirm('‘' + (g.title || '이름 없음') + '’ 공유를 지울까요? 주소가 열리지 않게 됩니다.')) return;
+                A.rpc('runner_delete', {p_owner: owner, p_id: g.id}).then(function (l) { draw(l); say(''); }, function () { say('지우지 못했습니다.', true); });
+              }, '지우기'))));
+        });
+        countEl.textContent = list.length + ' / 2';
+      }
+      var countEl = el('span', {class: 'share-count', text: ''});
+      body.append(btn, msg, listEl);
+      A.rpc('runner_mine', {p_owner: owner}).then(function (l) { draw(l); }, function () {});
+      var g = group('주소로 공유', body);
+      g.querySelector('h3').append(countEl);
+      return g;
     }
 
     /* ---------- 파일 ---------- */

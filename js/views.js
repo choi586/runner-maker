@@ -176,6 +176,27 @@
     if (target && k !== 'screen') target.scrollIntoView();
   };
 
+  /* ---------- 공유 주소로 연 게임 ---------- */
+  var playGame = null;
+  A.leavePlay = function () { if (playGame) { playGame.destroy(); playGame = null; } };
+  A.viewPlay = function (root, id) {
+    var box = el('div', {class: 'play'}), stage = el('div', {class: 'play-stage'});
+    root.append(box);
+    box.append(el('div', {class: 'play-msg', text: '불러오는 중…'}));
+    A.rpc('runner_get', {p_id: id}).then(function (r) {
+      box.textContent = '';
+      var theme = null;
+      try { theme = r && JSON.parse(r.data); } catch (e) {}
+      if (!theme) { box.append(el('div', {class: 'play-msg'}, el('b', {text: '게임을 찾을 수 없습니다'}), '주소가 틀렸거나 일주일이 지나 지워졌습니다.')); return; }
+      document.title = theme.title || '게임';
+      box.append(stage, el('a', {class: 'play-made', href: '#/'}, '액션 게임 스튜디오에서 만들기'));
+      playGame = window.RunnerEngine(stage, theme, {page: true});
+    }, function () {
+      box.textContent = '';
+      box.append(el('div', {class: 'play-msg'}, el('b', {text: '불러오지 못했습니다'}), '인터넷 연결을 확인하고 새로고침하세요.'));
+    });
+  };
+
   /* ---------- 홈 ---------- */
   A.appbar = function (cur) {
     return el('header', {class: 'appbar'},
