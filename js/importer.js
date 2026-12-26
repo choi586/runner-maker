@@ -14,9 +14,10 @@
     return box;
   }
 
-  /* cfg: {title, slots:[[key,label]], minH, maxH, frames, done(result)}  result[key] = {src, sh, sid} */
+  /* cfg: {title, slots:[[key,label]], minH, maxH, frames, done(result)}  result[key] = {src, sh, sid}
+     file에 그림 주소를 주고 cfg.edit를 켜면 이미 넣은 그림 한 장을 다듬는 창이 됨 (크기와 자리는 그대로) */
   A.importSheet = function (file, cfg) {
-    if (!A.isImage(file)) return A.toast('그림 파일만 넣을 수 있습니다.');
+    if (typeof file !== 'string' && !A.isImage(file)) return A.toast('그림 파일만 넣을 수 있습니다.');
     Imaging.load(file).then(function (im) {
       var src = Imaging.toCanvas(im, 2000), W = src.width, H = src.height, det = Imaging.detectBg(src), one = cfg.slots.length === 1;
       var srcPx = src.getContext('2d').getImageData(0, 0, W, H).data;
@@ -170,17 +171,17 @@
         return g;
       }
       var side = el('div', {class: 'sl-side'},
-        grp('검사', checksEl),
+        cfg.edit ? null : grp('검사', checksEl),
         grp('바탕', cutSeg, el('div', {style: 'height:10px'}),
           el('label', {class: 'f'}, el('span', {class: 'f-l', text: '지우는 세기'}), el('div', {class: 'rng'}, tolIn, tolOut)), cutBox),
         one ? null : grp('나누기', seg([['auto', '자동'], ['grid', '칸으로']], 'auto', function (v) { st.split = v; gridBox.style.display = v === 'grid' ? 'grid' : 'none'; run(); }), gridBox),
-        grp('조각', piecesEl));
-      var applyBtn = el('button', {class: 'btn primary lg', type: 'button', onclick: applyIt}, A.icon('check'), '게임에 넣기');
+        cfg.edit ? null : grp('조각', piecesEl));
+      var applyBtn = el('button', {class: 'btn primary lg', type: 'button', onclick: applyIt}, A.icon('check'), cfg.edit ? '저장' : '게임에 넣기');
       var back = el('div', {class: 'modal-back'},
         el('div', {class: 'modal', role: 'dialog', 'aria-modal': 'true'},
           el('div', {class: 'modal-head'}, el('h2', {text: cfg.title}), A.btn('ghost icon', 'x', '', close, '닫기')),
           el('div', {class: 'modal-body'}, el('div', {class: 'sl-col'}, tools, view), side),
-          el('div', {class: 'modal-foot'}, el('span', {class: 'grow'}),
+          el('div', {class: 'modal-foot'}, cfg.replace ? A.btn('lg', 'upload', '다른 그림', function () { close(); cfg.replace(); }) : null, el('span', {class: 'grow'}),
             el('button', {class: 'btn lg', type: 'button', text: '취소', onclick: close}), applyBtn)));
       function close() { back.remove(); document.removeEventListener('keydown', keys, true); }
       function keys(e) {
@@ -197,7 +198,7 @@
         rows.push(one ? [st.boxes.length > 0, st.boxes.length ? '조각 찾음' : '조각 없음', st.boxes.length ? '' : '지우는 세기를 바꾸거나 바탕색을 찍습니다.']
           : cfg.frames ? [used >= 3, '그림 ' + used + '장', used >= 3 ? '' : '3장 이상 필요']
           : [used >= cfg.slots.length, '조각 ' + st.boxes.length + ' / ' + cfg.slots.length, used >= cfg.slots.length ? '' : '붙은 조각은 지우개로 끊거나 ‘칸으로’ 나눕니다.']);
-        if (used) rows.push([minH >= need, '높이 ' + minH + 'px', minH >= need ? '' : need + 'px보다 작으면 흐립니다.']);
+        if (used && !cfg.edit) rows.push([minH >= need, '높이 ' + minH + 'px', minH >= need ? '' : need + 'px보다 작으면 흐립니다.']);
         rows.push([!st.cut || st.colors.length > 0, !st.cut ? '바탕 그대로' : st.colors.length ? '바탕 지움' : '바탕색 못 찾음', !st.cut || st.colors.length ? '' : '‘바탕색 찍기’를 누릅니다.']);
         checksEl.textContent = '';
         rows.forEach(function (r) { checksEl.append(el('li', null, el('i', {class: r[0] ? 'ok' : 'warn'}, A.icon(r[0] ? 'check' : 'alert')), el('div', null, r[1], r[2] ? el('span', {text: r[2]}) : null))); });
@@ -231,7 +232,7 @@
       // 조각을 다시 찾음. keep이면 조각 수가 같을 때 쓸 곳을 그대로 둠
       function findBoxes(keep) {
         var old = st.map;
-        st.boxes = st.split === 'grid' ? Imaging.grid(st.out, st.cols, st.rows) : Imaging.components(st.out);
+        st.boxes = cfg.edit ? [{x: 0, y: 0, w: W, h: H}] : st.split === 'grid' ? Imaging.grid(st.out, st.cols, st.rows) : Imaging.components(st.out);
         if (keep && old.length === st.boxes.length && old.length) st.map = old;
         else {
           st.map = st.boxes.map(function () { return ''; });
@@ -275,8 +276,15 @@
         close(); cfg.done(res);
       }
       document.body.append(back);
-      setTool('none');
+      if (cfg.edit) back.classList.add('is-edit');
+      setTool(cfg.edit ? 'wand' : 'none');
       run();
+      if (cfg.edit) {
+        // 작은 그림은 처음부터 크게 보여 줌
+        var c0 = wrap.querySelector('canvas'), h0 = c0.getBoundingClientRect().height, room = view.clientHeight - 44, z0 = 0;
+        while (z0 < ZOOMS.length - 1 && h0 * ZOOMS[z0 + 1] <= room) z0++;
+        if (z0) setZoom(z0);
+      }
     }, function () { A.toast('이 그림은 열 수 없습니다.'); });
   };
 })();

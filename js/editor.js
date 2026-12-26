@@ -139,13 +139,19 @@
     }
     // 그림 한 칸
     function tile(o) {
-      var thumb = el('div', {class: 'tile-thumb checker', title: '눌러서 그림 바꾸기'});
+      var canEdit = !!(o.src && o.onEdit), thumb = el('div', {class: 'tile-thumb checker', title: canEdit ? '눌러서 다듬기' : '눌러서 그림 넣기'});
       if (o.src) thumb.append(el('img', {src: o.src, alt: ''})); else thumb.append(el('span', {class: 'tile-empty', text: '없음'}));
       if (o.onReset) thumb.append(el('button', {class: 'tile-x', type: 'button', title: o.resetTitle || '견본으로 되돌리기', onclick: function (e) { e.stopPropagation(); o.onReset(); }}, A.icon(o.resetIcon || 'reset')));
-      thumb.addEventListener('click', function () { A.pickFile('image/*', o.onFile); });
+      if (canEdit) thumb.append(el('button', {class: 'tile-x tile-up', type: 'button', title: '다른 그림으로 바꾸기', onclick: function (e) { e.stopPropagation(); A.pickFile('image/*', o.onFile); }}, A.icon('upload')));
+      thumb.addEventListener('click', function () { if (canEdit) o.onEdit(); else A.pickFile('image/*', o.onFile); });
       drop(thumb, o.onFile);
       return el('div', {class: 'tile'}, thumb, o.name ? el('div', {class: 'tile-name', text: o.name}) : null,
         o.name ? el('div', {class: 'tile-sub' + (o.mine ? ' mine' : ''), text: o.mine ? '내 그림' : o.src ? '견본' : '비어 있음'}) : null);
+    }
+    // 이미 넣은 그림 한 장을 누끼 편집 창으로 열기
+    function editImage(src, title, onFile, save) {
+      A.importSheet(src, {title: title + ' 다듬기', slots: [['x', title]], edit: true, maxH: 400,
+        replace: function () { A.pickFile('image/*', onFile); }, done: function (res) { save(res.x.src); commit(true); }});
     }
     function dropzone(title, sub, onFile) {
       var z = el('button', {class: 'dropzone', type: 'button', onclick: function () { A.pickFile('image/*', onFile); }},
@@ -216,8 +222,14 @@
         box.append(head('캐릭터', '시트 한 장에 포즈 5개를 그려서 올립니다.', guideLink('chars')),
           dropzone('캐릭터 시트 올리기', '포즈 5개 한 장', function (f) { charSheet(f, null); }));
         box.append(group('캐릭터 목록', el('div', {class: 'chars'}, P.chars.map(function (c, i) {
-          return el('button', {class: 'char-chip', type: 'button', 'aria-pressed': String(i === curChar), onclick: function () { curChar = i; game.select(i); render(); }},
-            c.poses.idle ? el('img', {src: c.poses.idle.src, alt: ''}) : el('span', {class: 'ph'}), el('span', {text: c.name}));
+          return el('span', {class: 'char-wrap'},
+            el('button', {class: 'char-chip', type: 'button', 'aria-pressed': String(i === curChar), onclick: function () { curChar = i; game.select(i); render(); }},
+              c.poses.idle ? el('img', {src: c.poses.idle.src, alt: ''}) : el('span', {class: 'ph'}), el('span', {text: c.name})),
+            P.chars.length > 1 ? el('button', {class: 'char-x', type: 'button', title: '‘' + c.name + '’ 지우기', onclick: function () {
+              if (!confirm('‘' + c.name + '’ 캐릭터를 지울까요?')) return;
+              P.chars.splice(i, 1);
+              curChar = Math.max(0, Math.min(P.chars.length - 1, i < curChar ? curChar - 1 : curChar)); commit(true);
+            }}, A.icon('x')) : null);
         }))));
         if (!ch) return;
         var nameIn = text(ch, 'name', 16);
@@ -227,6 +239,7 @@
             var q = ch.poses[p[0]];
             return tile({src: q && q.src, name: p[1], mine: !!q && !q.sample,
               onFile: function (f) { A.importSheet(f, {title: p[1] + ' 포즈 그림 넣기', slots: [p], minH: 200, done: function (res) { ch.poses[p[0]] = {src: res[p[0]].src, sh: 0, sid: 0}; commit(true); }}); },
+              onEdit: function () { editImage(q.src, p[1] + ' 포즈', this.onFile, function (s) { q.src = s; q.sample = false; }); },
               onReset: q && p[0] !== 'idle' ? function () { ch.poses[p[0]] = null; commit(true); } : null, resetTitle: '빼기', resetIcon: 'x'});
           })),
           el('div', {style: 'height:12px'}),
@@ -238,7 +251,7 @@
             }) : null)));
         var mineRun = ch.run.length > 1 && !ch.run[0].sample;
         box.append(group('달리기 동작', el('div', {style: 'margin:-4px 0 10px'}, guideLink('run')),
-          ch.run.length > 1 ? el('div', {class: 'frames'}, ch.run.map(function (f, i) { return el('div', {class: 'frame checker'}, el('img', {src: f.src, alt: ''}), el('span', {text: String(i + 1)})); })) :
+          ch.run.length > 1 ? el('div', {class: 'frames'}, ch.run.map(function (f, i) { return el('button', {class: 'frame checker', type: 'button', title: '눌러서 다듬기', onclick: function () { editImage(f.src, '달리기 ' + (i + 1) + '번', function () {}, function (s) { f.src = s; f.sample = false; }); }}, el('img', {src: f.src, alt: ''}), el('span', {text: String(i + 1)})); })) :
             el('div', {class: 'note warn'}, '달리기 그림 없음'),
           el('div', {style: 'height:12px'}),
           el('div', {class: 'btn-row'},
@@ -272,6 +285,7 @@
             el('div', {class: 'ob'},
               tile({src: o.src, mine: !o.sample,
                 onFile: function (f) { A.importSheet(f, {title: tp.act + '용 장애물 그림 넣기', slots: [[k, tp.act + '용']], minH: 120, maxH: 220, done: function (res) { o.src = res[k].src; o.sample = false; o.flip = false; commit(true); }}); },
+                onEdit: function () { editImage(o.src, tp.act + '용 장애물', this.onFile, function (s) { o.src = s; o.sample = false; }); },
                 onReset: o.sample ? null : function () { var d = A.sampleTheme().obstacles[k]; o.src = d.src; o.sample = true; o.flip = d.flip; commit(true); }}),
               el('div', null, field('이름', text(o, 'name', 12)),
                 field('크기', range(o, 'size', 0.5, 1.8, 0.05, function (v) { return Math.round(v * 100) + '%'; })),
@@ -294,6 +308,7 @@
             el('div', {class: 'ob'},
               tile({src: o.src, mine: !o.sample,
                 onFile: function (f) { A.importSheet(f, {title: it[1] + ' 그림 넣기', slots: [it], minH: 100, maxH: 160, done: function (res) { o.src = res[k].src; o.sample = false; commit(true); }}); },
+                onEdit: function () { editImage(o.src, it[1], this.onFile, function (s) { o.src = s; o.sample = false; }); },
                 onReset: o.sample ? null : function () { o.src = A.sampleItem(k); o.sample = true; commit(true); }}),
               el('div', null, field('이름', text(o, 'name', 12)), field('크기', range(o, 'size', 0.5, 1.8, 0.05, function (v) { return Math.round(v * 100) + '%'; }))))));
         });

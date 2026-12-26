@@ -160,6 +160,11 @@ select.in{padding:0 6px}
 
 .chars{display:flex;gap:6px;flex-wrap:wrap}
 .char-chip{appearance:none;display:flex;align-items:center;gap:8px;height:42px;padding:0 13px 0 5px;border:1px solid var(--line2);border-radius:21px;background:var(--s2);cursor:pointer;font-weight:600;font-size:13.5px;max-width:160px}
+.char-wrap{position:relative;display:inline-flex}
+.char-x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line2);background:var(--bad);color:#fff;padding:3px;cursor:pointer;display:none}
+.char-x .ico{width:14px;height:14px}
+.char-wrap:hover .char-x,.char-x:focus-visible{display:block}
+@media (hover:none){.char-x{display:block}}
 .char-chip img,.char-chip .ph{width:32px;height:32px;border-radius:50%;object-fit:contain;background:var(--s3)}
 .char-chip span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .char-chip[aria-pressed=true]{border-color:var(--ac);background:var(--ac-soft);color:var(--ac-tx)}
@@ -173,12 +178,17 @@ select.in{padding:0 6px}
 .tile-x{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(8,10,14,.82);color:#fff;padding:4px;cursor:pointer;display:none}
 .tile-x .ico{width:14px;height:14px}
 .tile-thumb:hover .tile-x,.tile-x:focus-visible{display:block}
+.tile-up{right:auto;left:4px}
+@media (hover:none){.tile-x{display:block}}
+.is-edit .sl-box{display:none}
+.is-edit .modal-body{min-height:min(64vh,620px)}
 .tile-name{margin-top:6px;font-size:13px;font-weight:600}
 .tile-sub{font-size:11.5px;color:var(--tx3)}
 .tile-sub.mine{color:var(--ok)}
 
 .frames{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
-.frame{position:relative;aspect-ratio:3/4;border:1px solid var(--line2);border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.frame{appearance:none;padding:0;cursor:pointer;position:relative;aspect-ratio:3/4;border:1px solid var(--line2);border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.frame:hover{border-color:var(--ac-h);box-shadow:0 0 0 3px var(--ac-soft)}
 .frame img{max-width:96%;max-height:96%;object-fit:contain}
 .frame span{position:absolute;left:4px;top:2px;font-size:11px;font-weight:700;color:var(--tx3)}
 .note.warn{border-color:rgba(246,185,76,.4);color:var(--warn)}
