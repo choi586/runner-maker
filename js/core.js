@@ -170,6 +170,7 @@ window.App = (function () {
     var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
     var data = JSON.stringify(theme).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
     return '<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + esc(theme.title) + '</title>\n' +
+      '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%237b61ff%27/%3E%3Cpath d=%27M25 18l22 14-22 14z%27 fill=%27%23fff%27/%3E%3C/svg%3E">\n' +
       '<style>html,body{margin:0;min-height:100%}body{background:#0c0e13;display:flex;justify-content:center}#app{width:min(1080px,100%);padding:22px 14px 40px}</style>\n' +
       '</head>\n<body>\n<div id="app"></div>\n<script>\nvar THEME=' + data + ';\nvar RunnerEngine=' + window.RunnerEngine.toString() +
       ';\nRunnerEngine(document.getElementById("app"),THEME,{page:true});\n<\/script>\n</body>\n</html>\n';
