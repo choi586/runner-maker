@@ -94,7 +94,7 @@
     document.addEventListener('keydown', keys);
 
     /* ---------- 입력 부품 ---------- */
-    function field(label, control, hint) { return el('label', {class: 'f'}, el('span', {class: 'f-l', text: label}), control, hint ? el('span', {class: 'f-h', text: hint}) : null); }
+    function field(label, control, hint) { return el('label', {class: 'f'}, el('span', {class: 'f-l', text: label}), control); }
     function text(obj, key, max, multi) {
       var i = el(multi ? 'textarea' : 'input', {class: 'in', maxlength: max});
       if (!multi) i.type = 'text';
@@ -122,7 +122,7 @@
       i.addEventListener('input', function () { obj[key] = i.value; commit(); });
       return el('label', {class: 'col'}, i, label);
     }
-    function head(title, lead, action) { return el('div', {class: 'sec-head'}, el('div', null, el('h2', {text: title}), lead ? el('p', {class: 'lead', text: lead}) : null), action || null); }
+    function head(title, lead, action) { return el('div', {class: 'sec-head'}, el('div', null, el('h2', {text: title})), action || null); }
     function group(title) {
       var g = el('section', {class: 'group'}, title ? el('h3', {text: title}) : null);
       for (var i = 1; i < arguments.length; i++) if (arguments[i]) g.append(arguments[i]);
@@ -153,7 +153,7 @@
       drop(z, onFile);
       return z;
     }
-    function guideLink(kind) { return el('a', {class: 'link', href: '#/guide/' + kind, target: '_blank', rel: 'noopener'}, A.icon('ruler'), '규격과 프롬프트 틀'); }
+    function guideLink(kind) { return el('a', {class: 'link', href: '#/guide/' + kind, target: '_blank', rel: 'noopener'}, A.icon('ruler'), '만드는 법'); }
 
     /* ---------- 단계 목록 ---------- */
     function mineCount() {
@@ -181,8 +181,7 @@
       });
       progEl.textContent = '';
       progEl.append(el('div', {class: 'prog-top'}, el('span', {text: '내 그림'}), el('b', {text: m.total + ' / 12'})),
-        el('div', {class: 'prog-bar'}, el('i', {style: 'width:' + (m.total / 12 * 100) + '%'})),
-        el('p', {text: m.total === 12 ? '모든 그림을 내 그림으로 바꿨습니다.' : '견본 그림을 내 그림으로 바꿔 나갑니다.'}));
+        el('div', {class: 'prog-bar'}, el('i', {style: 'width:' + (m.total / 12 * 100) + '%'})));
     }
 
     /* ---------- 단계별 속성 ---------- */
@@ -215,11 +214,11 @@
         if (curChar >= P.chars.length) curChar = Math.max(0, P.chars.length - 1);
         var ch = P.chars[curChar];
         box.append(head('캐릭터', '시트 한 장에 포즈 5개를 그려서 올립니다.', guideLink('chars')),
-          dropzone('캐릭터 시트 올리기', '여기에 끌어다 놓거나 눌러서 고르기', function (f) { charSheet(f, null); }));
+          dropzone('캐릭터 시트 올리기', '포즈 5개 한 장', function (f) { charSheet(f, null); }));
         box.append(group('캐릭터 목록', el('div', {class: 'chars'}, P.chars.map(function (c, i) {
           return el('button', {class: 'char-chip', type: 'button', 'aria-pressed': String(i === curChar), onclick: function () { curChar = i; game.select(i); render(); }},
             c.poses.idle ? el('img', {src: c.poses.idle.src, alt: ''}) : el('span', {class: 'ph'}), el('span', {text: c.name}));
-        })), P.chars.length > 1 ? el('p', {class: 'f-h', text: '여러 명이면 시작 화면에서 고릅니다.'}) : null));
+        }))));
         if (!ch) return;
         var nameIn = text(ch, 'name', 16);
         nameIn.addEventListener('change', function () { render(); });
@@ -230,7 +229,7 @@
               onFile: function (f) { A.importSheet(f, {title: p[1] + ' 포즈 그림 넣기', slots: [p], minH: 200, done: function (res) { ch.poses[p[0]] = {src: res[p[0]].src, sh: 0, sid: 0}; commit(true); }}); },
               onReset: q && p[0] !== 'idle' ? function () { ch.poses[p[0]] = null; commit(true); } : null, resetTitle: '빼기', resetIcon: 'x'});
           })),
-          el('p', {class: 'f-h', style: 'margin:8px 0 12px', text: '칸을 누르면 그 포즈만 바꿉니다. 빈 포즈는 ‘기본’ 그림으로 대신합니다.'}),
+          el('div', {style: 'height:12px'}),
           el('div', {class: 'btn-row'},
             A.btn('', 'upload', '이 캐릭터에 시트 다시 올리기', function () { A.pickFile('image/*', function (f) { charSheet(f, curChar); }); }),
             P.chars.length > 1 ? A.btn('danger', 'trash', '삭제', function () {
@@ -240,8 +239,8 @@
         var mineRun = ch.run.length > 1 && !ch.run[0].sample;
         box.append(group('달리기 동작', el('div', {style: 'margin:-4px 0 10px'}, guideLink('run')),
           ch.run.length > 1 ? el('div', {class: 'frames'}, ch.run.map(function (f, i) { return el('div', {class: 'frame checker'}, el('img', {src: f.src, alt: ''}), el('span', {text: String(i + 1)})); })) :
-            el('div', {class: 'note warn'}, '달리기 그림이 없습니다. ‘기본’ 그림 한 장만 보여서 달리는 느낌이 나지 않습니다.'),
-          el('p', {class: 'f-h', style: 'margin:8px 0 12px', text: ch.run.length > 1 ? (mineRun ? '내 그림 ' : '견본 ') + ch.run.length + '장을 차례로 돌려 발이 번갈아 나옵니다.' : '달리는 동작을 4장으로 나눠 한 줄로 그린 시트를 올립니다.'}),
+            el('div', {class: 'note warn'}, '달리기 그림 없음'),
+          el('div', {style: 'height:12px'}),
           el('div', {class: 'btn-row'},
             A.btn(ch.run.length > 1 ? '' : 'primary', 'upload', '달리기 시트 올리기', function () {
               A.pickFile('image/*', function (f) {
@@ -256,11 +255,11 @@
         box.append(group('크기와 위치',
           field('키', range(ch, 'size', 90, 240, 2, function (v) { return v + 'px'; })),
           field('발 높이', range(ch, 'foot', -40, 40, 1, function (v) { return (v > 0 ? '+' : '') + v; }), '‘포즈 확인’과 ‘기준선’을 켜고 땅 줄에 맞춥니다.'),
-          check(ch, 'flip', '좌우 뒤집기'), check(P, 'pixel', '픽셀 그림을 또렷하게 보이기')));
+          check(ch, 'flip', '좌우 뒤집기'), check(P, 'pixel', '픽셀 그림')));
       },
       obs: function (box) {
         box.append(head('장애물', '넘기는 동작마다 하나씩, 4개입니다.', guideLink('obs')),
-          dropzone('장애물 시트 올리기', '4개를 한 장에 그린 시트', function (f) {
+          dropzone('장애물 시트 올리기', '4개 한 장', function (f) {
             A.importSheet(f, {title: '장애물 시트 가져오기', slots: OBS.map(function (k) { return [k, TYPES[k].act + '용']; }), minH: 120, maxH: 220, done: function (res) {
               Object.keys(res).forEach(function (k) { P.obstacles[k].src = res[k].src; P.obstacles[k].sample = false; P.obstacles[k].flip = false; });
               commit(true);
@@ -282,7 +281,7 @@
       items: function (box) {
         box.append(head('아이템', '장애물 사이에 나옵니다.', guideLink('items')), group(null, check(P.items, 'on', '아이템 나오게 하기', true)));
         if (!P.items.on) return;
-        box.append(dropzone('아이템 시트 올리기', '2개를 한 장에 그린 시트', function (f) {
+        box.append(dropzone('아이템 시트 올리기', '2개 한 장', function (f) {
           A.importSheet(f, {title: '아이템 시트 가져오기', slots: ITEMS, minH: 100, maxH: 160, done: function (res) {
             Object.keys(res).forEach(function (k) { P.items[k].src = res[k].src; P.items[k].sample = false; });
             commit(true);
@@ -298,7 +297,6 @@
                 onReset: o.sample ? null : function () { o.src = A.sampleItem(k); o.sample = true; commit(true); }}),
               el('div', null, field('이름', text(o, 'name', 12)), field('크기', range(o, 'size', 0.5, 1.8, 0.05, function (v) { return Math.round(v * 100) + '%'; }))))));
         });
-        box.append(el('p', {class: 'f-h', text: '높이 뜬 아이템은 점프해서 먹습니다. 회복 아이템은 목숨이 줄었을 때만 나옵니다.'}));
       },
       bg: function (box) {
         function setBg(file) {
@@ -310,19 +308,18 @@
           }, function () { A.toast('이 그림은 열 수 없습니다.'); });
         }
         box.append(head('배경', '가로로 긴 그림 한 장이 옆으로 이어져 흐릅니다.', guideLink('bg')),
-          dropzone('배경 그림 올리기', '16:9, 아래 22%가 땅인 그림', setBg));
+          dropzone('배경 그림 올리기', '16:9 한 장', setBg));
         box.append(group('견본 배경', el('div', {class: 'swatches'}, window.SAMPLES.bgs.map(function (b, i) {
           return el('button', {class: 'swatch', type: 'button', 'aria-pressed': String(P.bg.sample && P.bg.sampleId === b.id), onclick: function () { P.bg = A.sampleBg(i); commit(true); }},
             el('img', {src: 'assets/sample/' + b.thumb, alt: ''}), el('span', {text: b.name}));
         }))));
         if (P.bg.src && !P.bg.sample) box.append(group('내 배경', el('div', {class: 'ob'},
           tile({src: P.bg.src, mine: true, onFile: setBg, onReset: function () { P.bg = A.sampleBg(0); commit(true); }}),
-          el('div', null, el('p', {class: 'f-h', style: 'margin:0', text: '땅 높이가 맞지 않으면 아래 ‘땅 띠 보이기’를 켭니다.'})))));
+          el('div'))));
         box.append(group('땅',
-          check(P.bg, 'split', '그림의 땅 부분을 장애물과 같은 빠르기로 흘리기'),
-          check(P.bg, 'showGround', '땅 띠 보이기 (그림의 땅을 색 띠로 덮음)')),
-          group('색', el('div', {class: 'colors'}, color(P.bg, 'accent', '강조색'), color(P.bg, 'ground', '땅 띠'), color(P.bg, 'sky1', '하늘 위'), color(P.bg, 'sky2', '하늘 아래')),
-            el('p', {class: 'f-h', style: 'margin-top:8px', text: '강조색은 버튼과 시간 막대에 씁니다. 하늘 색은 배경 그림이 없을 때만 보입니다.'})));
+          check(P.bg, 'split', '땅 빠르게 흐르기'),
+          check(P.bg, 'showGround', '땅을 색으로 덮기')),
+          group('색', el('div', {class: 'colors'}, color(P.bg, 'accent', '강조색'), color(P.bg, 'ground', '땅 띠'), color(P.bg, 'sky1', '하늘 위'), color(P.bg, 'sky2', '하늘 아래'))));
       },
       rules: function (box) {
         box.append(head('규칙', '난이도를 정합니다.'),
@@ -331,25 +328,24 @@
             field('목숨', range(P.rules, 'lives', 1, 5, 1, function (v) { return v + '개'; })),
             field('빠르기', range(P.rules, 'speed', 1, 5, 1, function (v) { return ['아주 느림', '느림', '보통', '빠름', '아주 빠름'][v - 1]; })),
             field('장애물 간격', range(P.rules, 'gap', 1, 5, 1, function (v) { return ['아주 좁게', '좁게', '보통', '넓게', '아주 넓게'][v - 1]; }))),
-          group('도움', check(P.rules, 'hints', '장애물 위에 누를 키 보여 주기'), check(P, 'sound', '소리')));
+          group('도움', check(P.rules, 'hints', '누를 키 보여 주기'), check(P, 'sound', '소리')));
       },
       out: function (box) {
         var m = mineCount(), items = [], sizeEl = el('span', {text: '크기 계산 중…'});
         P.chars.forEach(function (c) {
           var n = POSES.filter(function (p) { return c.poses[p[0]]; }).length;
-          items.push([n === 5, c.name, n === 5 ? '포즈 5개가 모두 있습니다.' : '포즈 ' + n + '/5. 빈 포즈는 ‘기본’ 그림으로 대신합니다.']);
-          items.push([c.run.length > 1, c.name + ' 달리기', c.run.length > 1 ? c.run.length + '장을 돌립니다.' : '달리기 시트가 없어 발이 움직이지 않습니다.']);
+          items.push([n === 5, c.name, '포즈 ' + n + '/5']);
+          items.push([c.run.length > 1, c.name + ' 달리기', c.run.length > 1 ? c.run.length + '장' : '없음']);
         });
-        items.push([m.obs === 4, '장애물', m.obs === 4 ? '4개 모두 내 그림입니다.' : '내 그림 ' + m.obs + '/4. 나머지는 견본입니다.']);
-        items.push([!P.items.on || m.items === 2, '아이템', !P.items.on ? '쓰지 않습니다.' : m.items === 2 ? '2개 모두 내 그림입니다.' : '내 그림 ' + m.items + '/2. 나머지는 견본입니다.']);
-        items.push([!!m.bg, '배경', m.bg ? '내 그림입니다.' : '견본 배경입니다.']);
-        items.push([!!P.author, '만든 사람', P.author ? P.author : '기본 정보에서 적을 수 있습니다.']);
+        items.push([m.obs === 4, '장애물', '내 그림 ' + m.obs + '/4']);
+        items.push([!P.items.on || m.items === 2, '아이템', !P.items.on ? '끔' : '내 그림 ' + m.items + '/2']);
+        items.push([!!m.bg, '배경', m.bg ? '내 그림' : '견본']);
+        items.push([!!P.author, '만든 사람', P.author || '없음']);
         box.append(head('내보내기', '게임을 파일 하나로 받습니다.'),
           group('확인', el('ul', {class: 'checks'}, items.map(function (it) { return el('li', null, el('i', {class: it[0] ? 'ok' : 'info'}, A.icon(it[0] ? 'check' : 'alert')), el('div', null, it[1], el('span', {text: it[2]}))); }))),
           group('게임 파일', A.btn('primary block lg', 'download', '게임 내려받기 (.html)', exportGame),
-            el('p', {class: 'f-h', style: 'margin-top:8px'}, sizeEl, ' · 받은 파일을 열면 게임만 나옵니다. 인터넷 없이도 실행됩니다.')),
-          group('프로젝트 파일', A.btn('', 'file', '프로젝트 파일 저장 (.json)', saveProject),
-            el('p', {class: 'f-h', style: 'margin-top:8px', text: '다른 컴퓨터에서 이어서 고칠 때 씁니다. 홈의 ‘프로젝트 파일 열기’로 엽니다.'})));
+            el('p', {class: 'f-h', style: 'margin-top:8px'}, sizeEl)),
+          group('프로젝트 파일', A.btn('', 'file', '프로젝트 파일 저장 (.json)', saveProject)));
         A.inline(game.normalize(P)).then(function (t) { sizeEl.textContent = '크기 약 ' + A.size(A.buildHTML(t).length); }, function () { sizeEl.textContent = '크기를 계산하지 못했습니다'; });
       }
     };

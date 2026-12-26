@@ -212,12 +212,12 @@
           el('div', {class: 'hero-copy'},
             el('div', {class: 'eyebrow', text: 'ACTION GAME STUDIO'}),
             el('h1', {text: '내 그림으로 완성하는 액션 게임'}),
-            el('p', {text: '스프라이트 시트를 올리면 바탕을 지우고 조각으로 나눠 게임에 넣습니다. 완성한 게임은 파일 하나로 받습니다.'}),
+            el('p', {text: '그림을 올리면 게임이 됩니다.'}),
             el('div', {class: 'btn-row'}, A.btn('primary lg', 'plus', '새 프로젝트', function () { A.createProject(); }),
               el('a', {class: 'btn lg', href: '#/guide'}, A.icon('book'), '제작 가이드'))),
           el('div', {class: 'hero-frame'}, demo)),
-        el('section', {class: 'flow'}, [['01', '그림 만들기', '가이드의 프롬프트 틀로 캐릭터, 달리기 동작, 장애물, 아이템, 배경을 만듭니다.'], ['02', '시트 올리기', '바탕 지우기와 조각 나누기는 자동입니다. 결과를 보고 고칩니다.'], ['03', '게임 내려받기', 'html 파일 하나로 받습니다. 그대로 열면 실행됩니다.']].map(function (s) {
-          return el('div', {class: 'flow-card'}, el('span', {class: 'no', text: s[0]}), el('div', null, el('b', {text: s[1]}), el('p', {text: s[2]})));
+        el('section', {class: 'flow'}, [['image', '그림 만들기'], ['upload', '올리기'], ['play', '게임 완성']].map(function (f, n) {
+          return el('div', {class: 'flow-card'}, el('span', {class: 'flow-ico'}, A.icon(f[0])), el('b', {text: f[1]}), n < 2 ? el('span', {class: 'flow-arrow'}, A.icon('next')) : null);
         })),
         el('section', {class: 'projects'},
           el('div', {class: 'sec-title'}, el('h2', {text: '내 프로젝트'}), count, el('span', {class: 'grow'}), el('span', {class: 'hint', text: '이 브라우저에 저장됩니다'})),
